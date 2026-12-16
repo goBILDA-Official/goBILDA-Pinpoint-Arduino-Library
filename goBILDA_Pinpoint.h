@@ -1,5 +1,6 @@
 #include <Wire.h>
-#include <vector>
+#include <stddef.h>
+#include <stdint.h>
 
 namespace goBILDA{
     enum class PinpointError {
@@ -143,7 +144,19 @@ namespace goBILDA{
 
         BulkReadData bulkRead(void);
         void resetBulkRead(void);
-        void setBulkReadScope(std::vector<PinpointRegisters> registers);    // Return if !hasNewFirmware
+
+        /// @brief Selects which registers bulkRead() returns. Duplicates are ignored.
+        /// @param registers Pointer to an array of registers.
+        /// @param count Number of registers in the array.
+        /// @note Does nothing if the device firmware is older than version 3.
+        void setBulkReadScope(const PinpointRegisters *registers, size_t count);
+
+        /// @brief Overload for arrays and brace lists, e.g. setBulkReadScope({PinpointRegisters::PositionX, PinpointRegisters::PositionY});
+        template<size_t N>
+        void setBulkReadScope(const PinpointRegisters (&registers)[N])
+        {
+            setBulkReadScope(registers, N);
+        }
 
         void recalibrateIMU(void) const;
         void resetPositionAndIMU(void) const;
@@ -193,7 +206,12 @@ namespace goBILDA{
             SET_BULK_READ   = 25
         };
 
-        std::vector<PinpointRegisters> bulkReadScope = {
+        static constexpr uint8_t BYTES_PER_REGISTER = 4;
+        static constexpr uint8_t MAX_BULK_READ_REGISTERS = 22;  // Number of entries in PinpointRegisters
+        static constexpr uint8_t DEFAULT_BULK_READ_REGISTERS = 10;
+
+        uint8_t bulkReadScopeSize = DEFAULT_BULK_READ_REGISTERS;
+        PinpointRegisters bulkReadScope[MAX_BULK_READ_REGISTERS] = {
             PinpointRegisters::DeviceStatus ,
             PinpointRegisters::LoopTime     ,
             PinpointRegisters::EncoderValueX,
@@ -230,16 +248,19 @@ namespace goBILDA{
         float _lastQuaternionY = 0.0;
         float _lastQuaternionZ = 0.0;
 
-        std::vector<uint8_t> getData(Register reg, uint8_t count);
-        void writeData(Register reg, std::vector<uint8_t> &data) const;
-        void saveData(PinpointRegisters reg, std::vector<uint8_t> &data, BulkReadData &bulk_data);
+        void getData(Register reg, uint8_t *data, uint8_t count);
+        void writeData(Register reg, const uint8_t *data, uint8_t count) const;
+        void saveData(PinpointRegisters reg, const uint8_t *data, BulkReadData &bulk_data);
 
-        void loadVectorWithFloat(std::vector<uint8_t> &vec, float value) const;
-        void loadVectorWithUint(std::vector<uint8_t> &vec, uint32_t value) const;
+        int32_t readInt(Register reg);
+        uint32_t readUint(Register reg);
+        float readFloat(Register reg);
+        void writeUint(Register reg, uint32_t value) const;
+        void writeFloat(Register reg, float value) const;
 
-        int32_t convertVectorToint(std::vector<uint8_t> &vec) const;
-        uint32_t convertVectorToUint(std::vector<uint8_t> &vec) const;
-        float convertVectorToFloat(std::vector<uint8_t> &vec) const;
+        static int32_t convertBytesToInt(const uint8_t *data);
+        static uint32_t convertBytesToUint(const uint8_t *data);
+        static float convertBytesToFloat(const uint8_t *data);
 
         bool firmwareIsAbleToRead(Register reg) const;
   };

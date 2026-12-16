@@ -252,6 +252,9 @@ namespace goBILDA{
         void writeData(Register reg, const uint8_t *data, uint8_t count) const;
         void saveData(PinpointRegisters reg, const uint8_t *data, BulkReadData &bulk_data);
 
+        uint8_t registersInBulkRead(void) const;
+        void writeBulkReadScope(void) const;
+
         int32_t readInt(Register reg);
         uint32_t readUint(Register reg);
         float readFloat(Register reg);

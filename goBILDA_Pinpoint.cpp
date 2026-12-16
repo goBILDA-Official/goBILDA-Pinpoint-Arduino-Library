@@ -22,6 +22,10 @@ void goBILDA::Pinpoint::begin(TwoWire &wire)
         if(version >= 3)
             hasUpdatedFirmware = true;
     }
+
+    // The device's default scope may be too large to read in one transaction
+    if(hasUpdatedFirmware && registersInBulkRead() < bulkReadScopeSize)
+        writeBulkReadScope();
 }
 
 goBILDA::PinpointError goBILDA::Pinpoint::getLastError() const
@@ -264,20 +268,13 @@ goBILDA::Quaternion goBILDA::Pinpoint::getQuaternion(bool useBulkReadValue)   //
 goBILDA::BulkReadData goBILDA::Pinpoint::bulkRead(void)
 {
     uint8_t data[MAX_BULK_READ_REGISTERS * BYTES_PER_REGISTER];
-    const uint8_t count = bulkReadScopeSize * BYTES_PER_REGISTER;
+    const uint8_t bulkCount = registersInBulkRead();
 
-    if(count + (hasUpdatedFirmware ? 1 : 0) <= MAX_I2C_READ_BYTES){
-        getData(Register::BULK_READ, data, count);
-    }
-    else{
-        // Too large for the Wire buffer, so read each register individually.
-        // PinpointRegisters and Register share the same register addresses.
-        for(uint8_t i = 0; i < bulkReadScopeSize; i++){
-            getData(static_cast<Register>(bulkReadScope[i]), &data[i * BYTES_PER_REGISTER], BYTES_PER_REGISTER);
-            if(_lastError != PinpointError::None)
-                break;
-        }
-    }
+    // Bulk read as many registers as fit in one transaction, then read the rest individually.
+    // PinpointRegisters and Register share the same register addresses.
+    getData(Register::BULK_READ, data, bulkCount * BYTES_PER_REGISTER);
+    for(uint8_t i = bulkCount; i < bulkReadScopeSize && _lastError == PinpointError::None; i++)
+        getData(static_cast<Register>(bulkReadScope[i]), &data[i * BYTES_PER_REGISTER], BYTES_PER_REGISTER);
 
     BulkReadData brData;
     brData.Error = getLastError();
@@ -311,6 +308,9 @@ void goBILDA::Pinpoint::resetBulkRead(void)
 
     memcpy(bulkReadScope, defaultScope, sizeof(defaultScope));
     bulkReadScopeSize = DEFAULT_BULK_READ_REGISTERS;
+
+    if(hasUpdatedFirmware && registersInBulkRead() < bulkReadScopeSize)
+        writeBulkReadScope();
 }
 
 void goBILDA::Pinpoint::setBulkReadScope(const PinpointRegisters *registers, size_t count)
@@ -318,20 +318,18 @@ void goBILDA::Pinpoint::setBulkReadScope(const PinpointRegisters *registers, siz
     if(!hasUpdatedFirmware)
         return;
     
-    uint8_t data[MAX_BULK_READ_REGISTERS];
     uint32_t reg_bm = 0;    // Remove all duplicates
     bulkReadScopeSize = 0;
     for(size_t i = 0; i < count && bulkReadScopeSize < MAX_BULK_READ_REGISTERS; i++){
         uint32_t curr_reg = static_cast<uint32_t>(1) << static_cast<uint8_t>(registers[i]);
         if(!(reg_bm & curr_reg)){
             reg_bm |= curr_reg;
-            data[bulkReadScopeSize] = static_cast<uint8_t>(registers[i]);
             bulkReadScope[bulkReadScopeSize] = registers[i];
             bulkReadScopeSize++;
         }
     }
 
-    writeData(Register::SET_BULK_READ, data, bulkReadScopeSize);
+    writeBulkReadScope();
 }
 
 void goBILDA::Pinpoint::recalibrateIMU(void) const
@@ -514,6 +512,24 @@ void goBILDA::Pinpoint::saveData(PinpointRegisters reg, const uint8_t *data, Bul
         _lastRoll = bulk_data.Roll = convertBytesToFloat(data);
     break;
     }
+}
+
+// Number of registers, from the start of bulkReadScope, that fit in a single I2C read
+uint8_t goBILDA::Pinpoint::registersInBulkRead(void) const
+{
+    const uint8_t maxRegisters = (MAX_I2C_READ_BYTES - (hasUpdatedFirmware ? 1 : 0)) / BYTES_PER_REGISTER;
+    return bulkReadScopeSize < maxRegisters ? bulkReadScopeSize : maxRegisters;
+}
+
+// Only sends the registers that fit in a single I2C read. The CRC follows the last register
+// in the device's scope, so a larger scope would push the CRC past the end of the read.
+void goBILDA::Pinpoint::writeBulkReadScope(void) const
+{
+    uint8_t data[MAX_BULK_READ_REGISTERS];
+    const uint8_t count = registersInBulkRead();
+    for(uint8_t i = 0; i < count; i++)
+        data[i] = static_cast<uint8_t>(bulkReadScope[i]);
+    writeData(Register::SET_BULK_READ, data, count);
 }
 
 int32_t goBILDA::Pinpoint::readInt(Register reg)

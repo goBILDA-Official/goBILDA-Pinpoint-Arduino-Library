@@ -26,6 +26,7 @@ static void checkDefaultValues(const goBILDA::BulkReadData &data)
     CHECK(data.EncoderY == 1007);
     CHECK_NEAR(data.Position.x, 8.5);
     CHECK_NEAR(data.Position.y, 9.5);
+    CHECK_NEAR(data.Position.heading, 10.5);   // Radians, unlike getPosition()
     CHECK_NEAR(data.VelocityX, 11.5);
     CHECK_NEAR(data.VelocityY, 12.5);
     CHECK_NEAR(data.VelocityH, 13.5);

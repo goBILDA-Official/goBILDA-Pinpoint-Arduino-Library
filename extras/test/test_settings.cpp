@@ -75,6 +75,12 @@ int main()
     pinpoint.setHeading(1.5f);      // Radians
     CHECK_NEAR(Wire.getFloat(10), 1.5);
     checkOneWrite(10);
+    Wire.clearTraffic();
+    pinpoint.setPosition({1.5f, -2.5f, 90.0f});     // Degrees
+    CHECK(Wire.writes.size() == 3);
+    CHECK_NEAR(Wire.getFloat(8), 1.5);
+    CHECK_NEAR(Wire.getFloat(9), -2.5);
+    CHECK_NEAR(Wire.getFloat(10), 90.0 * DEG_TO_RAD);
 
     return report();
 }

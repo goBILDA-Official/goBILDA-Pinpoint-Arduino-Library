@@ -86,9 +86,9 @@ namespace goBILDA{
     };
 
     struct Pose2D{
-        float x;
-        float y;
-        float heading;
+        float x;        // Millimeters
+        float y;        // Millimeters
+        float heading;  // Degrees
     };
 
     struct BulkReadData{
@@ -183,6 +183,8 @@ namespace goBILDA{
         void setEncoderResolution(EncoderResolution resolution);
         void setEncoderResolution(float ticks_per_mm);
         void setYawScalar(float yawScalar);
+        /// @brief Sets the current position, in millimeters and degrees like getPosition().
+        /// @note setHeading() uses radians.
         void setPosition(Pose2D pos);
         void setPosX(float positionInMM);
         void setPosY(float positionInMM);

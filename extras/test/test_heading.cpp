@@ -22,7 +22,7 @@ int main()
     int fails = 0;
     for (auto& c : cases) {
         float got = normalized(pp, c[0] / RAD_TO_DEG);
-        if (std::fabs(got - c[1]) > 1e-3f) {
+        if (!(std::fabs(got - c[1]) <= 1e-3f)) {  // Written this way so NaN also fails
             std::printf("FAIL heading %g deg: got %g, expected %g\n", c[0], got, c[1]);
             fails++;
         }

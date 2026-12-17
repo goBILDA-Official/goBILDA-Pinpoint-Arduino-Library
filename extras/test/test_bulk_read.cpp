@@ -78,6 +78,8 @@ static void everyRegister()
     const goBILDA::BulkReadData data = pinpoint.bulkRead();
 #if defined(__AVR__)
     checkReads(7, 15, 1);
+#elif defined(ARDUINO_ARCH_NRF52)
+    checkReads(15, 7, 1);       // 64 bytes hold 15 registers and a CRC
 #else
     checkReads(22, 0, 1);
 #endif

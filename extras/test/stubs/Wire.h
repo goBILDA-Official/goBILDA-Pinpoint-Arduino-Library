@@ -6,6 +6,8 @@
 #pragma once
 #include <cstdint>
 #include <cstddef>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <algorithm>
 #include <map>
@@ -22,6 +24,9 @@ public:
     // The real AVR Wire library has a 32 byte buffer and silently drops anything past it
 #if defined(__AVR__)
     static constexpr size_t BUFFER_SIZE = 32;
+#elif defined(ARDUINO_ARCH_NRF52)
+    // The real nRF52 Wire library has a 64 byte buffer and writes past the end of it on longer reads
+    static constexpr size_t BUFFER_SIZE = 64;
 #else
     static constexpr size_t BUFFER_SIZE = 255;
 #endif
@@ -125,6 +130,12 @@ public:
         if(!connected || address != ADDRESS)
             return 0;
         reads.push_back({selected, count});
+#if defined(ARDUINO_ARCH_NRF52)
+        if(count > BUFFER_SIZE){
+            std::printf("FAILED: read of %d bytes overflows the nRF52 I2C buffer\n", count);
+            std::exit(1);
+        }
+#endif
 
         std::vector<uint8_t> reply;
         if(selected == BULK_READ){

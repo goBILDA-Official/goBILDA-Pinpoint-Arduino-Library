@@ -7,6 +7,9 @@
 // The AVR Wire library has a fixed 32 byte buffer and silently truncates longer reads.
 #if defined(__AVR__)
 static constexpr uint8_t MAX_I2C_READ_BYTES = 32;
+// The nRF52 Wire library has a fixed 64 byte buffer and writes past the end of it on longer reads.
+#elif defined(ARDUINO_ARCH_NRF52)
+static constexpr uint8_t MAX_I2C_READ_BYTES = 64;
 #else
 static constexpr uint8_t MAX_I2C_READ_BYTES = 255;
 #endif

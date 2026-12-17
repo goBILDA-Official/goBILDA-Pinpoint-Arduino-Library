@@ -408,7 +408,7 @@ void goBILDA::Pinpoint::setPosition(Pose2D pos)
 {
     setPosX(pos.x);
     setPosY(pos.y);
-    setHeading(pos.heading);
+    setHeading(pos.heading * DEG_TO_RAD);
 }
 
 void goBILDA::Pinpoint::setPosX(float positionInMM)
@@ -480,7 +480,8 @@ void goBILDA::Pinpoint::saveData(PinpointRegisters reg, const uint8_t *data, Bul
         bulk_data.DeviceStatus = PinpointStatus::GetStatus(_lastDeviceStatus);
     break;
     case PinpointRegisters::Heading:
-        _lastHeading = bulk_data.Position.heading = convertBytesToFloat(data);
+        _lastHeading = convertBytesToFloat(data);       // Radians
+        bulk_data.Position.heading = _lastHeading * RAD_TO_DEG;
     break;
     case PinpointRegisters::QuaternionW:
         _lastQuaternionW = bulk_data.quaternion.w = convertBytesToFloat(data);

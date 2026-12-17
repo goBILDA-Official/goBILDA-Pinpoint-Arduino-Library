@@ -13,8 +13,8 @@ static constexpr uint8_t MAX_I2C_READ_BYTES = 255;
 
 void goBILDA::Pinpoint::begin(TwoWire &wire)
 {
-    i2c = wire;
-    i2c.begin();
+    i2c = &wire;
+    i2c->begin();
 
     if(getDeviceID() == PINPOINT_DEVICE_ID)
     {
@@ -413,12 +413,12 @@ void goBILDA::Pinpoint::getData(Register reg, uint8_t *data, uint8_t count)
 {
     _lastError = PinpointError::None;
 
-    i2c.beginTransmission(i2c_address);
-    i2c.write(static_cast<uint8_t>(reg));
-    i2c.endTransmission(true);
+    i2c->beginTransmission(i2c_address);
+    i2c->write(static_cast<uint8_t>(reg));
+    i2c->endTransmission(true);
 
     uint8_t bytes_to_request = count + (hasUpdatedFirmware ? 1 : 0);
-    uint8_t bytes_to_read = i2c.requestFrom(i2c_address, bytes_to_request, static_cast<uint8_t>(true));
+    uint8_t bytes_to_read = i2c->requestFrom(i2c_address, bytes_to_request, static_cast<uint8_t>(true));
     if(bytes_to_read == 0 || bytes_to_read < count){
         _lastError = PinpointError::I2C_Error;
         memset(data, 0, count);
@@ -426,10 +426,10 @@ void goBILDA::Pinpoint::getData(Register reg, uint8_t *data, uint8_t count)
     }
 
     for(uint8_t i = 0; i < count; i++)
-        data[i] = i2c.read();
+        data[i] = i2c->read();
     
-    if(hasUpdatedFirmware && i2c.available()){
-        uint8_t crc = i2c.read();
+    if(hasUpdatedFirmware && i2c->available()){
+        uint8_t crc = i2c->read();
         if(CRC8_ComputeFast(data, count) != crc){
             _lastError = PinpointError::CRC_Failed;
             memset(data, 0, count);
@@ -439,10 +439,10 @@ void goBILDA::Pinpoint::getData(Register reg, uint8_t *data, uint8_t count)
 
 void goBILDA::Pinpoint::writeData(Register reg, const uint8_t *data, uint8_t count) const
 {
-    i2c.beginTransmission(i2c_address);
-    i2c.write(static_cast<uint8_t>(reg));
-    i2c.write(data, count);
-    i2c.endTransmission(true);
+    i2c->beginTransmission(i2c_address);
+    i2c->write(static_cast<uint8_t>(reg));
+    i2c->write(data, count);
+    i2c->endTransmission(true);
 }
 
 void goBILDA::Pinpoint::saveData(PinpointRegisters reg, const uint8_t *data, BulkReadData &bulk_data)

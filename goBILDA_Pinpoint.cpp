@@ -11,6 +11,12 @@ static constexpr uint8_t MAX_I2C_READ_BYTES = 32;
 static constexpr uint8_t MAX_I2C_READ_BYTES = 255;
 #endif
 
+// Each read replaces _lastError, so functions that do several reads use this to keep the first error
+static goBILDA::PinpointError firstError(goBILDA::PinpointError first, goBILDA::PinpointError second)
+{
+    return first != goBILDA::PinpointError::None ? first : second;
+}
+
 void goBILDA::Pinpoint::begin(TwoWire &wire)
 {
     i2c = wire;
@@ -253,8 +259,11 @@ float goBILDA::Pinpoint::getQuaternionZ(bool useBulkReadValue)
 goBILDA::Pose2D goBILDA::Pinpoint::getPosition(bool useBulkReadValue)     // Pose2D
 {
     float posX = getPositionXInMM(useBulkReadValue);
+    PinpointError error = _lastError;
     float posY = getPositionYInMM(useBulkReadValue);
+    error = firstError(error, _lastError);
     float head = getUnNormalizedHeading(useBulkReadValue);
+    _lastError = firstError(error, _lastError);
 
     return goBILDA::Pose2D{posX, posY, head};
 }
@@ -262,9 +271,13 @@ goBILDA::Pose2D goBILDA::Pinpoint::getPosition(bool useBulkReadValue)     // Pos
 goBILDA::Quaternion goBILDA::Pinpoint::getQuaternion(bool useBulkReadValue)   // Quaternion
 {
     float w = getQuaternionW(useBulkReadValue);
+    PinpointError error = _lastError;
     float x = getQuaternionX(useBulkReadValue);
+    error = firstError(error, _lastError);
     float y = getQuaternionY(useBulkReadValue);
+    error = firstError(error, _lastError);
     float z = getQuaternionZ(useBulkReadValue);
+    _lastError = firstError(error, _lastError);
 
     return goBILDA::Quaternion{w, x, y, z};
 }

@@ -46,6 +46,49 @@ static void corruptedDataFailsCRC()
     CHECK(pinpoint.getLastError() == PinpointError::None);
 }
 
+// A failed read must still be reported when the reads after it succeed
+static void errorsAreKeptAcrossSeveralReads()
+{
+    Wire.reset(3);
+    goBILDA::Pinpoint pinpoint;
+    pinpoint.begin();
+    for(uint8_t reg : {8, 9, 10, 19, 20, 21, 22})
+        Wire.setFloat(reg, 1);
+
+    for(uint8_t reg : {8, 9, 10}){
+        Wire.corrupted = {reg};
+        const goBILDA::Pose2D position = pinpoint.getPosition();
+        CHECK(pinpoint.getLastError() == PinpointError::CRC_Failed);
+
+        // Only the value that failed is 0
+        CHECK_NEAR(position.x, reg == 8 ? 0 : 1);
+        CHECK_NEAR(position.y, reg == 9 ? 0 : 1);
+        CHECK_NEAR(position.heading, reg == 10 ? 0 : RAD_TO_DEG);
+
+        // Using saved values does not read anything, so the error does not change
+        pinpoint.getPosition(true);
+        CHECK(pinpoint.getLastError() == PinpointError::CRC_Failed);
+
+        Wire.corrupted.clear();
+        pinpoint.getPosition();
+        CHECK(pinpoint.getLastError() == PinpointError::None);
+    }
+
+    for(uint8_t reg : {19, 20, 21, 22}){
+        Wire.corrupted = {reg};
+        const goBILDA::Quaternion quaternion = pinpoint.getQuaternion();
+        CHECK(pinpoint.getLastError() == PinpointError::CRC_Failed);
+        CHECK_NEAR(quaternion.w, reg == 19 ? 0 : 1);
+        CHECK_NEAR(quaternion.x, reg == 20 ? 0 : 1);
+        CHECK_NEAR(quaternion.y, reg == 21 ? 0 : 1);
+        CHECK_NEAR(quaternion.z, reg == 22 ? 0 : 1);
+
+        Wire.corrupted.clear();
+        pinpoint.getQuaternion();
+        CHECK(pinpoint.getLastError() == PinpointError::None);
+    }
+}
+
 static void missingDataIsAnI2CError(uint32_t firmware)
 {
     Wire.reset(firmware);
@@ -100,6 +143,7 @@ int main()
         missingDataIsAnI2CError(firmware);
     }
     corruptedDataFailsCRC();
+    errorsAreKeptAcrossSeveralReads();
     disconnectedAtStartup();
     newRegistersAreNotReadOnOldFirmware();
     return report();

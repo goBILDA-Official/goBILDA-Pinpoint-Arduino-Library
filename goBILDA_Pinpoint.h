@@ -115,6 +115,9 @@ namespace goBILDA{
     class Pinpoint{
         public:
         void begin(TwoWire &wire = Wire);
+
+        /// @brief Returns the error from the most recent function that read from the Pinpoint.
+        /// @note Functions that read several values, like getPosition(), report the first error. Values that failed to read are 0.
         PinpointError getLastError() const;
 
 

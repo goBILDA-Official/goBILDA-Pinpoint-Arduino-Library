@@ -33,6 +33,12 @@ jobs:
               - name: adafruit:samd
                 source-url: https://adafruit.github.io/arduino-board-index/package_adafruit_index.json
 
+          - name: Adafruit Feather nRF52840
+            fqbn: adafruit:nrf52:feather52840
+            platforms: |
+              - name: adafruit:nrf52
+                source-url: https://adafruit.github.io/arduino-board-index/package_adafruit_index.json
+
           - name: ESP32
             fqbn: esp32:esp32:esp32
             platforms: |
@@ -65,6 +71,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+
+      # The nRF52 core needs this tool to build on Linux, but does not install it
+      - name: Install adafruit-nrfutil
+        if: startsWith(matrix.board.fqbn, 'adafruit:nrf52:')
+        run: pipx install adafruit-nrfutil
 
       # Installs this repo as a library, then compiles every sketch in examples/
       - uses: arduino/compile-sketches@v1

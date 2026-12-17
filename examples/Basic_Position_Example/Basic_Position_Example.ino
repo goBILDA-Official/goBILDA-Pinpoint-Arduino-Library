@@ -50,7 +50,7 @@ void loop() {
   Serial.print(position.y, 3);
 
   Serial.print(", H: ");
-  Serial.print(position.heading, 3);
+  Serial.println(position.heading, 3);
 
   /*
     Example output (every 100ms):

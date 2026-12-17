@@ -79,6 +79,34 @@ static void disconnectedAtStartup()
     CHECK_NEAR(pinpoint.getPitch(), 5);
 }
 
+// Without the CRC there is no way to know if the data is good, so it must not be used
+static void missingCRCIsAnI2CError()
+{
+    Wire.reset(3);
+    goBILDA::Pinpoint pinpoint;
+    pinpoint.begin();
+    Wire.setFloat(8, 100);
+
+    Wire.maxReplyBytes = 4;     // All of the data, but no CRC
+    CHECK_NEAR(pinpoint.getPositionXInMM(), 0);
+    CHECK(pinpoint.getLastError() == PinpointError::I2C_Error);
+
+    Wire.maxReplyBytes = 8;
+    pinpoint.setBulkReadScope({goBILDA::PinpointRegisters::PositionX, goBILDA::PinpointRegisters::PositionY});
+    const goBILDA::BulkReadData data = pinpoint.bulkRead();
+    CHECK(data.Error == PinpointError::I2C_Error);
+    CHECK_NEAR(data.Position.x, 0);
+
+    // Older firmware does not send a CRC, so this is a complete reply
+    Wire.reset(2);
+    Wire.setFloat(8, 100);
+    Wire.maxReplyBytes = 4;
+    goBILDA::Pinpoint oldPinpoint;
+    oldPinpoint.begin();
+    CHECK_NEAR(oldPinpoint.getPositionXInMM(), 100);
+    CHECK(oldPinpoint.getLastError() == PinpointError::None);
+}
+
 static void newRegistersAreNotReadOnOldFirmware()
 {
     Wire.reset(2);
@@ -102,5 +130,6 @@ int main()
     corruptedDataFailsCRC();
     disconnectedAtStartup();
     newRegistersAreNotReadOnOldFirmware();
+    missingCRCIsAnI2CError();
     return report();
 }

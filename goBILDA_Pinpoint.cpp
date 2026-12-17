@@ -422,7 +422,7 @@ void goBILDA::Pinpoint::getData(Register reg, uint8_t *data, uint8_t count)
 
     uint8_t bytes_to_request = count + (hasUpdatedFirmware ? 1 : 0);
     uint8_t bytes_to_read = i2c->requestFrom(i2c_address, bytes_to_request, static_cast<uint8_t>(true));
-    if(bytes_to_read == 0 || bytes_to_read < count){
+    if(bytes_to_read < bytes_to_request){   // Includes a missing CRC
         _lastError = PinpointError::I2C_Error;
         memset(data, 0, count);
         return;
@@ -431,7 +431,7 @@ void goBILDA::Pinpoint::getData(Register reg, uint8_t *data, uint8_t count)
     for(uint8_t i = 0; i < count; i++)
         data[i] = i2c->read();
     
-    if(hasUpdatedFirmware && i2c->available()){
+    if(hasUpdatedFirmware){
         uint8_t crc = i2c->read();
         if(CRC8_ComputeFast(data, count) != crc){
             _lastError = PinpointError::CRC_Failed;

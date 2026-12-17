@@ -74,7 +74,7 @@ void setup(){
 ## Usage
 You can use this library in many ways, but here are a few ways to grab data from the Odometry Computer.
 ```cpp
-	float x_position = pinpoint.getPositionXInMM();
+    float x_position = pinpoint.getPositionXInMM();
     float y_position = pinpoint.getPositionYInMM();
     float heading    = pinpoint.getNormalizedHeading();
 ```

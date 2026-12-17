@@ -2,6 +2,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#if defined(__has_include)
+  #if __has_include(<vector>)
+    #include <vector>
+    #define GOBILDA_PINPOINT_HAS_VECTOR
+  #endif
+#endif
+
 namespace goBILDA{
     enum class PinpointError {
         None,
@@ -157,6 +164,14 @@ namespace goBILDA{
         {
             setBulkReadScope(registers, N);
         }
+        
+    #ifdef GOBILDA_PINPOINT_HAS_VECTOR
+        /// @brief Overload for std::vector, only on boards whose toolchain provides it.
+        void setBulkReadScope(const std::vector<PinpointRegisters> &registers)
+        {
+            setBulkReadScope(registers.data(), registers.size());
+        }
+    #endif
 
         void recalibrateIMU(void) const;
         void resetPositionAndIMU(void) const;

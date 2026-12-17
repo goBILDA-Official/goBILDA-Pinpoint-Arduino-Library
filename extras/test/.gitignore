@@ -1,0 +1,3 @@
+# Compiled tests
+test_*
+!test_*.cpp

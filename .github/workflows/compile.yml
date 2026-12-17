@@ -1,0 +1,73 @@
+name: Compile
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: ${{ matrix.board.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false  # Report every board that breaks, not just the first
+      matrix:
+        board:
+          - name: Arduino Uno
+            fqbn: arduino:avr:uno
+            platforms: |
+              - name: arduino:avr
+
+          - name: Arduino Mega
+            fqbn: arduino:avr:mega
+            platforms: |
+              - name: arduino:avr
+
+          - name: Adafruit Feather M0 (SAMD21)
+            fqbn: adafruit:samd:adafruit_feather_m0
+            platforms: |
+              - name: adafruit:samd
+                source-url: https://adafruit.github.io/arduino-board-index/package_adafruit_index.json
+
+          - name: ESP32
+            fqbn: esp32:esp32:esp32
+            platforms: |
+              - name: esp32:esp32
+                source-url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+
+          - name: ESP32-C3
+            fqbn: esp32:esp32:esp32c3
+            platforms: |
+              - name: esp32:esp32
+                source-url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+
+          - name: Raspberry Pi Pico
+            fqbn: rp2040:rp2040:rpipico
+            platforms: |
+              - name: rp2040:rp2040
+                source-url: https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+
+          - name: STM32F4
+            fqbn: STMicroelectronics:stm32:GenF4
+            platforms: |
+              - name: STMicroelectronics:stm32
+                source-url: https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json
+
+          - name: CH32V20x
+            fqbn: ch32-community:ch32v:CH32V20x_EVT
+            platforms: |
+              - name: ch32-community:ch32v
+                source-url: https://github.com/ch32-community/board_manager_files/raw/main/package_ch32-community_index.json
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Installs this repo as a library, then compiles every sketch in examples/
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: ${{ matrix.board.fqbn }}
+          platforms: ${{ matrix.board.platforms }}

@@ -187,3 +187,4 @@ private:
 };
 
 inline TwoWire Wire;
+inline TwoWire Wire1;

@@ -191,7 +191,7 @@ namespace goBILDA{
         static constexpr uint8_t i2c_address = 0x31;
 
         bool hasUpdatedFirmware = false;
-        TwoWire &i2c = Wire;
+        TwoWire *i2c = &Wire;
 
         enum class Register : uint8_t {
             DEVICE_ID       = 1,

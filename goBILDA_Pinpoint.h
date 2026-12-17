@@ -52,27 +52,31 @@ namespace goBILDA{
     };
 
     struct PinpointStatus{
-        bool ready;
-        bool calibrating;
+        bool ready;             // Working normally: not starting up, not calibrating, and no faults
+        bool calibrating;       // The IMU is calibrating, keep the robot still
         bool xPodDetected;
         bool yPodDetected;
         bool FAULT_ImuRunaway;
-        bool FAULT_badWriteCRC;
-        bool FAULT_badRead;
+        bool FAULT_badWriteCRC; // Not reported by the Pinpoint, always false
+        bool FAULT_badRead;     // The status could not be read, so every other value is false
+
+        // Not sent by the Pinpoint. The library uses this in place of the status when it could not be read.
+        static constexpr uint32_t BAD_READ = static_cast<uint32_t>(1) << 31;
 
         static PinpointStatus GetStatus(uint32_t device_status)
         {
-            PinpointStatus status;
-            if(device_status & 0b000001)
-                status.ready = false;
-            if(device_status & 0b000010)
-                status.ready = false;
-            if(device_status & 0b000100)
-                status.calibrating = true;
-            if(device_status & 0b001000)
-                status.xPodDetected = true;
-            if(device_status & 0b010000)
-                status.yPodDetected = true;
+            PinpointStatus status = {};
+            if(device_status & BAD_READ){
+                status.FAULT_badRead = true;
+                return status;
+            }
+
+            const bool deviceReady  = device_status & (1 << 0);
+            status.calibrating      = device_status & (1 << 1);
+            status.xPodDetected     = !(device_status & (1 << 2));
+            status.yPodDetected     = !(device_status & (1 << 3));
+            status.FAULT_ImuRunaway = device_status & (1 << 4);
+            status.ready = deviceReady && !status.calibrating && status.xPodDetected && status.yPodDetected && !status.FAULT_ImuRunaway;
 
             return status;
         }

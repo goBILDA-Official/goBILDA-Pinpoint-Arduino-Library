@@ -64,6 +64,8 @@ goBILDA::PinpointStatus goBILDA::Pinpoint::getDeviceStatus(bool useBulkReadValue
 {
     if(!useBulkReadValue){
         _lastDeviceStatus = readUint(Register::DEVICE_STATUS);
+        if(_lastError != PinpointError::None)
+            _lastDeviceStatus = PinpointStatus::BAD_READ;
     }
     return PinpointStatus::GetStatus(_lastDeviceStatus);
 }

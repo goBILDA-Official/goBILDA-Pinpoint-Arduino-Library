@@ -89,6 +89,28 @@ static void errorsAreKeptAcrossSeveralReads()
     }
 }
 
+// When reads fail in different ways, the first error is the one that is reported
+static void firstErrorIsReported()
+{
+    Wire.reset(3);
+    goBILDA::Pinpoint pinpoint;
+    pinpoint.begin();
+
+    Wire.corrupted = {8};
+    Wire.noReply = {9, 10};
+    pinpoint.getPositionYInMM();
+    CHECK(pinpoint.getLastError() == PinpointError::I2C_Error);     // The later reads do fail differently
+    pinpoint.getPosition();
+    CHECK(pinpoint.getLastError() == PinpointError::CRC_Failed);
+
+    Wire.corrupted = {19};
+    Wire.noReply = {20, 21, 22};
+    pinpoint.getQuaternionX();
+    CHECK(pinpoint.getLastError() == PinpointError::I2C_Error);
+    pinpoint.getQuaternion();
+    CHECK(pinpoint.getLastError() == PinpointError::CRC_Failed);
+}
+
 static void missingDataIsAnI2CError(uint32_t firmware)
 {
     Wire.reset(firmware);
@@ -144,6 +166,7 @@ int main()
     }
     corruptedDataFailsCRC();
     errorsAreKeptAcrossSeveralReads();
+    firstErrorIsReported();
     disconnectedAtStartup();
     newRegistersAreNotReadOnOldFirmware();
     return report();

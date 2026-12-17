@@ -37,6 +37,7 @@ public:
     bool connected = true;          // false: the device does not respond
     size_t maxReplyBytes = 255;     // Cuts replies short
     std::set<uint8_t> corrupted;    // Replies from these registers have a flipped bit
+    std::set<uint8_t> noReply;      // Reads of these registers get no reply
 
     // ----- Used by tests -----
     void reset(uint32_t firmwareVersion)
@@ -122,7 +123,7 @@ public:
     {
         rx.clear();
         rxPos = 0;
-        if(!connected || address != ADDRESS)
+        if(!connected || address != ADDRESS || noReply.count(selected))
             return 0;
         reads.push_back({selected, count});
 
